@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Árvore AVL</title>
+    <!-- Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter e JetBrains Mono para números e dados técnicos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .node-circle {
+            transition: fill 0.3s ease, stroke 0.3s ease, transform 0.3s ease;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(1); opacity: 0.75; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+        .pulse-highlight {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: pulseRing 1.4s infinite ease-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Notificação Toast -->
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
+
+    <!-- Notificação Toast -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 pointer-events-none opacity-0 -translate-y-3 transition-all duration-300">
+        <div class="bg-stone-800 text-stone-100 px-4 py-2.5 rounded-lg shadow-md border border-stone-700 flex items-center gap-2 text-sm font-medium">
+            <span id="toast-icon">ℹ️</span>
+            <span id="toast-text"></span>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Superior com Controles de Inserção e Demonstração -->
+    <header class="bg-white border-b border-stone-200 px-4 py-2.5 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-stone-800 text-white flex items-center justify-center font-bold text-xs tracking-wide">
+                    AVL
+                </div>
+                <h1 class="text-base md:text-lg font-bold text-stone-800">Árvore AVL</h1>
+            </div>
+
+            <!-- Controles de Inserção e Atalhos -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-stone-50 p-1 rounded-lg border border-stone-200">
+                    <input 
+                        type="number" 
+                        id="input-value" 
+                        placeholder="Valor" 
+                        class="w-28 px-2.5 py-1.5 bg-white border border-stone-300 rounded-md text-sm font-mono font-semibold text-stone-800 focus:outline-none focus:border-slate-500"
+                    >
+                    <button 
+                        id="btn-insert" 
+                        type="button"
+                        class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm rounded-md transition-colors cursor-pointer"
+                    >
+                        Inserir
+                    </button>
+                </div>
+
+                <button 
+                    id="btn-demo-sequence" 
+                    type="button"
+                    class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs md:text-sm rounded-lg border border-stone-300 transition-colors cursor-pointer"
+                >
+                    Demonstração
+                </button>
+
+                <button 
+                    id="btn-demo-simple" 
+                    type="button"
+                    class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs md:text-sm rounded-lg border border-stone-300 transition-colors cursor-pointer"
+                >
+                    Rotação Simples
+                </button>
+
+                <button 
+                    id="btn-demo-double" 
+                    type="button"
+                    class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs md:text-sm rounded-lg border border-stone-300 transition-colors cursor-pointer"
+                >
+                    Rotação Dupla
+                </button>
+
+                <button 
+                    id="btn-clear" 
+                    type="button"
+                    class="px-3 py-1.5 bg-white hover:bg-stone-100 text-stone-600 font-semibold text-xs md:text-sm rounded-lg border border-stone-200 transition-colors cursor-pointer"
+                >
+                    Limpar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Layout Principal: Visualização à Esquerda + Narrador Passo a Passo à Direita -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 md:p-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+
+        <!-- COLUNA ESQUERDA (7 ou 8 colunas): ÁRVORE GRÁFICA SVG -->
+        <section class="md:col-span-7 lg:col-span-8 bg-white rounded-xl border border-stone-200 flex flex-col overflow-hidden min-h-[420px] md:h-[calc(100vh-100px)]">
+            <div class="px-4 py-2.5 bg-stone-50/80 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="text-sm font-bold text-stone-700">Árvore</span>
+                    <span id="tree-stats" class="font-mono text-xs font-semibold bg-white px-2.5 py-1 rounded-md border border-stone-200 text-stone-600">
+                        Nós: 0 | Altura: 0
+                    </span>
+                </div>
+
+                <!-- Legenda Intuitiva -->
+                <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-stone-600">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-slate-600 inline-block"></span>
+                        <span>Balanceado</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                        <span>Comparando</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span>
+                        <span>Desbalanceado</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span>
+                        <span>Novo / Rotacionado</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área do SVG Responsivo -->
+            <div id="canvas-wrapper" class="relative flex-1 bg-stone-50/40 flex items-center justify-center overflow-auto">
+                
+                <!-- Estado Vazio Inicial -->
+                <div id="empty-state" class="text-center p-8 max-w-md">
+                    <div class="w-12 h-12 bg-stone-100 text-stone-500 rounded-xl border border-stone-200 flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-base font-bold text-stone-700 mb-1">Árvore vazia</h2>
+                    <p class="text-stone-500 text-sm leading-relaxed">
+                        Digite um número e clique em <strong>Inserir</strong> ou escolha uma opção acima.
+                    </p>
+                </div>
+
+                <!-- SVG onde a árvore será desenhada -->
+                <svg id="avl-svg" class="w-full h-full hidden select-none" preserveAspectRatio="xMidYMin meet">
+                    <defs>
+                        <!-- Sombra projetada suave para os círculos dos nós -->
+                        <filter id="node-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.18"/>
+                        </filter>
+                    </defs>
+                    <g id="edges-layer"></g>
+                    <g id="nodes-layer"></g>
+                </svg>
+            </div>
+
+            <!-- Rodapé Informativo da Fórmula Matemática -->
+            <div class="bg-stone-50/80 border-t border-stone-200 px-4 py-2 text-xs text-stone-500 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <span class="font-semibold text-stone-700">FB</span> = <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-stone-200 text-stone-700">altura(esq) - altura(dir)</code>
+                </div>
+                <div>
+                    Folha: <code class="font-mono text-stone-600">h = 1</code> • Nulo: <code class="font-mono text-stone-600">h = 0</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUNA DIREITA LATERAL (5 ou 4 colunas): PAINEL PEDAGÓGICO "PASSO A PASSO DA EXECUÇÃO" -->
+        <aside class="md:col-span-5 lg:col-span-4 bg-white rounded-xl border border-stone-200 flex flex-col overflow-hidden md:h-[calc(100vh-100px)]">
+            
+            <!-- Cabeçalho do Painel -->
+            <div class="bg-stone-50 text-stone-800 px-4 py-3 border-b border-stone-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="flex h-2.5 w-2.5 relative">
+                        <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 hidden"></span>
+                        <span id="status-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-400"></span>
+                    </span>
+                    <h2 class="text-base font-bold">Passo a Passo da Execução</h2>
+                </div>
+                <span id="step-counter" class="font-mono text-xs bg-white px-2.5 py-1 rounded-md border border-stone-200 font-semibold text-stone-600">
+                    0 / 0
+                </span>
+            </div>
+
+            <!-- Controles de Navegação Temporal (Anterior / Play-Pause / Próximo) -->
+            <div class="p-3.5 bg-stone-50/60 border-b border-stone-200 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                    <button 
+                        id="btn-prev" 
+                        disabled
+                        class="px-2.5 py-2 bg-white hover:bg-stone-100 disabled:opacity-40 disabled:pointer-events-none text-stone-700 font-semibold text-xs md:text-sm rounded-lg border border-stone-300 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        <span>Anterior</span>
+                    </button>
+
+                    <button 
+                        id="btn-autoplay" 
+                        disabled
+                        class="px-2.5 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold text-xs md:text-sm rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                        <span id="autoplay-icon">▶</span>
+                        <span id="autoplay-label">Automático</span>
+                    </button>
+
+                    <button 
+                        id="btn-next" 
+                        disabled
+                        class="px-2.5 py-2 bg-white hover:bg-stone-100 disabled:opacity-40 disabled:pointer-events-none text-stone-700 font-semibold text-xs md:text-sm rounded-lg border border-stone-300 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                        <span>Próximo</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+                <!-- Controle de Velocidade da Animação Automática (Mais lento por padrão para leitura em aula) -->
+                <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-stone-200">
+                    <label for="speed-slider" class="text-xs font-semibold text-stone-600 flex items-center gap-1.5">
+                        <span>Ritmo:</span>
+                        <span id="speed-label" class="font-mono text-slate-700">Didático (2.2s)</span>
+                    </label>
+                    <input 
+                        type="range" 
+                        id="speed-slider" 
+                        min="800" 
+                        max="4000" 
+                        step="200" 
+                        value="2200" 
+                        dir="rtl"
+                        class="w-28 md:w-32 accent-slate-700 cursor-pointer"
+                    >
+                </div>
+            </div>
+
+            <!-- Cartão de Destaque da Explicação Atual (Fonte Grande para Projetor) -->
+            <div class="p-4 border-b border-stone-200 bg-white shrink-0">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span id="step-badge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200">
+                        Aguardando
+                    </span>
+                </div>
+                <p id="current-explanation" class="text-base font-medium text-stone-800 leading-relaxed">
+                    Insira um valor ou clique em um exemplo para iniciar.
+                </p>
+            </div>
+
+            <!-- Histórico Cronológico dos Passos da Operação Atual -->
+            <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <div class="px-4 py-2 bg-stone-50 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500 flex items-center justify-between shrink-0">
+                    <span>Registro Detalhado</span>
+                    <span class="font-normal normal-case text-stone-400">Clique para revisar</span>
+                </div>
+                <div id="steps-history" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+                    <div class="text-sm text-stone-400 italic text-center py-6">
+                        Nenhum passo registrado ainda.
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE BACKEND (ESTRUTURA DE DADOS AVL) E FRONTEND (RENDERIZAÇÃO)  -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * ====================================================================
+         * 1. CAMADA DE ESTRUTURA DE DADOS: ÁRVORE AVL REAL COM SNAPSHOTS
+         * ====================================================================
+         */
+
+        class Node {
+            constructor(valor) {
+                this.valor = valor;
+                this.left = null;
+                this.right = null;
+                this.height = 1; // Nó folha inicia com altura 1
+                this.fatorDeBalanceamento = 0; // FB = altura(left) - altura(right)
+            }
+        }
+
+        class AVLTree {
+            constructor() {
+                this.root = null;
+                this.snapshots = []; // Fila de estados para reprodução passo a passo
+            }
+
+            // Retorna a altura segura de um nó (0 se for null)
+            altura(node) {
+                return node ? node.height : 0;
+            }
+
+            // Calcula e atualiza altura e Fator de Balanceamento de um nó
+            atualizar(node) {
+                if (!node) return;
+                const leftH = this.altura(node.left);
+                const rightH = this.altura(node.right);
+                node.height = 1 + Math.max(leftH, rightH);
+                node.fatorDeBalanceamento = leftH - rightH;
+            }
+
+            // Cria uma cópia profunda (deep clone) imutável da árvore para salvar no histórico
+            clonar(node) {
+                if (!node) return null;
+                const cloned = new Node(node.valor);
+                cloned.height = node.height;
+                cloned.fatorDeBalanceamento = node.fatorDeBalanceamento;
+                cloned.left = this.clonar(node.left);
+                cloned.right = this.clonar(node.right);
+                return cloned;
+            }
+
+            // Registra um quadro (snapshot) da execução didática
+            salvarPasso(type, message, highlights = {}) {
+                this.snapshots.push({
+                    tree: this.clonar(this.root),
+                    type,
+                    message,
+                    highlights: { ...highlights }
+                });
+            }
+
+            // Verifica se um valor já existe na árvore
+            contains(valor) {
+                let current = this.root;
+                while (current) {
+                    if (valor === current.valor) return true;
+                    current = valor < current.valor ? current.left : current.right;
+                }
+                return false;
+            }
+
+            /**
+             * Rotação Simples à Direita (Caso Esquerda-Esquerda)
+             *       y                x
+             *      / \              / \
+             *     x   T3    =>     T1  y
+             *    / \                  / \
+             *   T1  T2               T2  T3
+             */
+            rotacaoDireita(y) {
+                const x = y.left;
+                const T2 = x.right;
+
+                // Executa a rotação
+                x.right = y;
+                y.left = T2;
+
+                // Atualiza métricas de baixo para cima (primeiro y, depois x)
+                this.atualizar(y);
+                this.atualizar(x);
+
+                return x;
+            }
+
+            /**
+             * Rotação Simples à Esquerda (Caso Direita-Direita)
+             *     x                  y
+             *    / \                / \
+             *   T1  y      =>      x   T3
+             *      / \            / \
+             *     T2  T3         T1  T2
+             */
+            rotacaoEsquerda(x) {
+                const y = x.right;
+                const T2 = y.left;
+
+                // Executa a rotação
+                y.left = x;
+                x.right = T2;
+
+                // Atualiza métricas de baixo para cima (primeiro x, depois y)
+                this.atualizar(x);
+                this.atualizar(y);
+
+                return y;
+            }
+
+            /**
+             * Método público de inserção que limpa a fila de snapshots anterior
+             * e grava toda a jornada de inserção e balanceamento.
+             */
+            insert(valor) {
+                this.snapshots = [];
+
+                if (!this.root) {
+                    this.root = new Node(valor);
+                    this.salvarPasso('insert', `Árvore vazia. Inserindo ${valor} como Raiz.`, { [valor]: 'success' });
+                    this.salvarPasso('done', `Inserção de ${valor} concluída!`, { [valor]: 'success' });
+                    return this.snapshots;
+                }
+
+                this.salvarPasso('start', `Buscando posição para inserir ${valor} a partir da raiz ${this.root.valor}.`, { [this.root.valor]: 'comparing' });
+                this.root = this._inserir(this.root, valor, null, null);
+                this.salvarPasso('done', `Inserção de ${valor} finalizada! Árvore balanceada.`, { [valor]: 'success' });
+
+                return this.snapshots;
+            }
+
+            _inserir(no, valor, pai, lado) {
+                // 1. Inserção padrão de Árvore Binária de Busca (BST)
+                if (!no) {
+                    const novo = new Node(valor);
+                    if (pai) pai[lado] = novo;
+                    this.salvarPasso('insert', `Inserindo ${valor} à ${lado === 'left' ? 'esquerda' : 'direita'} de ${pai.valor}.`, { [valor]: 'success' });
+                    return novo;
+                }
+
+                if (valor < no.valor) {
+                    this.salvarPasso('compare', `${valor} < ${no.valor}: descendo para a esquerda.`, { [no.valor]: 'comparing' });
+                    no.left = this._inserir(no.left, valor, no, 'left');
+                } else if (valor > no.valor) {
+                    this.salvarPasso('compare', `${valor} > ${no.valor}: descendo para a direita.`, { [no.valor]: 'comparing' });
+                    no.right = this._inserir(no.right, valor, no, 'right');
+                } else {
+                    return no;
+                }
+
+                // 2. Atualiza altura e Fator de Balanceamento na volta da recursão
+                this.atualizar(no);
+                const fb = no.fatorDeBalanceamento;
+                const fbTxt = fb > 0 ? `+${fb}` : `${fb}`;
+
+                if (Math.abs(fb) <= 1) {
+                    this.salvarPasso('balance_check', `Nó ${no.valor} atualizado: altura = ${no.height}, FB = ${fbTxt} (OK).`, { [no.valor]: 'comparing' });
+                    return no;
+                }
+
+                // 3. Desbalanceamento detectado (|FB| > 1) -> Aplicar rotações
+                this.salvarPasso('unbalanced', `Desbalanceamento no nó ${no.valor} (FB = ${fbTxt})!`, { [no.valor]: 'unbalanced' });
+
+                let novaRaizSub = no;
+
+                // Caso 1: Esquerda-Esquerda (Rotação Simples à Direita)
+                if (fb > 1 && valor < no.left.valor) {
+                    this.salvarPasso('rotate', `Caso Esquerda-Esquerda: Rotação Simples à Direita em ${no.valor}.`, { [no.valor]: 'unbalanced', [no.left.valor]: 'comparing' });
+                    novaRaizSub = this.rotacaoDireita(no);
+                }
+                // Caso 2: Direita-Direita (Rotação Simples à Esquerda)
+                else if (fb < -1 && valor > no.right.valor) {
+                    this.salvarPasso('rotate', `Caso Direita-Direita: Rotação Simples à Esquerda em ${no.valor}.`, { [no.valor]: 'unbalanced', [no.right.valor]: 'comparing' });
+                    novaRaizSub = this.rotacaoEsquerda(no);
+                }
+                // Caso 3: Esquerda-Direita (Rotação Dupla à Direita)
+                else if (fb > 1 && valor > no.left.valor) {
+                    this.salvarPasso('rotate', `Caso Esquerda-Direita (1/2): Rotação à Esquerda no filho ${no.left.valor}.`, { [no.valor]: 'unbalanced', [no.left.valor]: 'comparing' });
+                    no.left = this.rotacaoEsquerda(no.left);
+                    this.salvarPasso('rotate', `Caso Esquerda-Direita (2/2): Rotação à Direita em ${no.valor}.`, { [no.valor]: 'unbalanced', [no.left.valor]: 'success' });
+                    novaRaizSub = this.rotacaoDireita(no);
+                }
+                // Caso 4: Direita-Esquerda (Rotação Dupla à Esquerda)
+                else if (fb < -1 && valor < no.right.valor) {
+                    this.salvarPasso('rotate', `Caso Direita-Esquerda (1/2): Rotação à Direita no filho ${no.right.valor}.`, { [no.valor]: 'unbalanced', [no.right.valor]: 'comparing' });
+                    no.right = this.rotacaoDireita(no.right);
+                    this.salvarPasso('rotate', `Caso Direita-Esquerda (2/2): Rotação à Esquerda em ${no.valor}.`, { [no.valor]: 'unbalanced', [no.right.valor]: 'success' });
+                    novaRaizSub = this.rotacaoEsquerda(no);
+                }
+
+                // Reconecta a subárvore rotacionada ao pai
+                if (!pai) this.root = novaRaizSub;
+                else pai[lado] = novaRaizSub;
+
+                this.salvarPasso('success', `Equilíbrio restaurado! O nó ${novaRaizSub.valor} assumiu o topo da subárvore.`, { [novaRaizSub.valor]: 'success', [no.valor]: 'success' });
+                return novaRaizSub;
+            }
+        }
+
+        // ====================================================================
+        // 2. VISUALIZAÇÃO GRÁFICA (SVG) E CONTROLE DA INTERFACE
+        // ====================================================================
+
+        const avl = new AVLTree();
+        let allSteps = [];          // Histórico acumulado de passos
+        let currentStepIndex = -1;  // Índice do snapshot sendo exibido
+        let autoPlayTimer = null;   // Timer do modo automático
+        let stepDelay = 2200;       // Velocidade padrão mais lenta (2.2s por passo) para leitura didática
+
+        // Referências do DOM
+        const inputEl = document.getElementById('input-value');
+        const btnInsert = document.getElementById('btn-insert');
+        const btnDemoSequence = document.getElementById('btn-demo-sequence');
+        const btnDemoSimple = document.getElementById('btn-demo-simple');
+        const btnDemoDouble = document.getElementById('btn-demo-double');
+        const btnClear = document.getElementById('btn-clear');
+
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnAutoplay = document.getElementById('btn-autoplay');
+        const autoplayIcon = document.getElementById('autoplay-icon');
+        const autoplayLabel = document.getElementById('autoplay-label');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedLabel = document.getElementById('speed-label');
+
+        const svgEl = document.getElementById('avl-svg');
+        const edgesLayer = document.getElementById('edges-layer');
+        const nodesLayer = document.getElementById('nodes-layer');
+        const emptyState = document.getElementById('empty-state');
+        const treeStats = document.getElementById('tree-stats');
+
+        const stepCounter = document.getElementById('step-counter');
+        const stepBadge = document.getElementById('step-badge');
+        const currentExplanation = document.getElementById('current-explanation');
+        const stepsHistory = document.getElementById('steps-history');
+        const statusPing = document.getElementById('status-ping');
+        const statusDot = document.getElementById('status-dot');
+
+        // Toast notification helper
+        let toastTimeout = null;
+        function showToast(message, icon = 'ℹ️') {
+            const container = document.getElementById('toast-container');
+            document.getElementById('toast-text').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+            container.classList.remove('opacity-0', '-translate-y-3');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-3');
+            }, 3200);
+        }
+
+        // Conta total de nós
+        function countNodes(node) {
+            if (!node) return 0;
+            return 1 + countNodes(node.left) + countNodes(node.right);
+        }
+
+        // Calcula coordenadas (x, y) sem sobreposição usando percurso em-ordem (in-order)
+        function computeLayout(root) {
+            const positions = new Map();
+            if (!root) return { positions, width: 800, height: 420 };
+
+            let inOrderIndex = 0;
+            const horizontalSpacing = 74;
+            const verticalSpacing = 96;
+            const paddingX = 65;
+            const paddingY = 58;
+            let maxDepth = 0;
+
+            function traverse(node, depth) {
+                if (!node) return;
+                maxDepth = Math.max(maxDepth, depth);
+                traverse(node.left, depth + 1);
+
+                const x = paddingX + inOrderIndex * horizontalSpacing;
+                const y = paddingY + depth * verticalSpacing;
+                positions.set(node, { x, y });
+                inOrderIndex++;
+
+                traverse(node.right, depth + 1);
+            }
+
+            traverse(root, 0);
+
+            const totalWidth = Math.max(680, paddingX * 2 + Math.max(0, inOrderIndex - 1) * horizontalSpacing);
+            const totalHeight = Math.max(400, paddingY * 2 + maxDepth * verticalSpacing + 30);
+
+            return { positions, width: totalWidth, height: totalHeight };
+        }
+
+        // Desenha a árvore no SVG para o snapshot fornecido
+        function drawTree(treeRoot, highlights = {}) {
+            edgesLayer.innerHTML = '';
+            nodesLayer.innerHTML = '';
+
+            if (!treeRoot) {
+                svgEl.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                treeStats.textContent = 'Nós: 0 | Altura: 0';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            svgEl.classList.remove('hidden');
+
+            const totalNodes = countNodes(treeRoot);
+            treeStats.textContent = `Nós: ${totalNodes} | Altura: ${treeRoot.height}`;
+
+            const { positions, width, height } = computeLayout(treeRoot);
+            svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+            svgEl.style.minWidth = `${Math.min(width, 900)}px`;
+            svgEl.style.minHeight = `${height}px`;
+
+            const svgNS = 'http://www.w3.org/2000/svg';
+
+            // 1. Desenha arestas primeiro
+            positions.forEach((pos, node) => {
+                if (node.left && positions.has(node.left)) {
+                    const childPos = positions.get(node.left);
+                    const line = document.createElementNS(svgNS, 'line');
+                    line.setAttribute('x1', pos.x);
+                    line.setAttribute('y1', pos.y);
+                    line.setAttribute('x2', childPos.x);
+                    line.setAttribute('y2', childPos.y);
+                    line.setAttribute('stroke', '#94a3b8');
+                    line.setAttribute('stroke-width', '3');
+                    line.setAttribute('stroke-linecap', 'round');
+                    edgesLayer.appendChild(line);
+                }
+                if (node.right && positions.has(node.right)) {
+                    const childPos = positions.get(node.right);
+                    const line = document.createElementNS(svgNS, 'line');
+                    line.setAttribute('x1', pos.x);
+                    line.setAttribute('y1', pos.y);
+                    line.setAttribute('x2', childPos.x);
+                    line.setAttribute('y2', childPos.y);
+                    line.setAttribute('stroke', '#94a3b8');
+                    line.setAttribute('stroke-width', '3');
+                    line.setAttribute('stroke-linecap', 'round');
+                    edgesLayer.appendChild(line);
+                }
+            });
+
+            // 2. Desenha os nós e suas métricas (Valor, Altura e Fator de Balanceamento)
+            positions.forEach((pos, node) => {
+                const state = highlights[node.valor] || 'normal';
+                let fill = '#475569';   // Cinza-azulado discreto (balanceado)
+                let stroke = '#334155';
+                let pulse = false;
+
+                if (state === 'comparing') {
+                    fill = '#d97706';   // Âmbar suave
+                    stroke = '#92400e';
+                    pulse = true;
+                } else if (state === 'unbalanced' || Math.abs(node.fatorDeBalanceamento) > 1) {
+                    fill = '#e11d48';   // Vermelho/Rose
+                    stroke = '#9f1239';
+                    pulse = true;
+                } else if (state === 'success') {
+                    fill = '#059669';   // Verde
+                    stroke = '#065f46';
+                }
+
+                const g = document.createElementNS(svgNS, 'g');
+                g.setAttribute('class', 'node-group');
+
+                // Anel de pulso para nós críticos
+                if (pulse) {
+                    const ring = document.createElementNS(svgNS, 'circle');
+                    ring.setAttribute('cx', pos.x);
+                    ring.setAttribute('cy', pos.y);
+                    ring.setAttribute('r', '26');
+                    ring.setAttribute('fill', fill);
+                    ring.setAttribute('class', 'pulse-highlight');
+                    g.appendChild(ring);
+                }
+
+                // Círculo principal do nó
+                const circle = document.createElementNS(svgNS, 'circle');
+                circle.setAttribute('cx', pos.x);
+                circle.setAttribute('cy', pos.y);
+                circle.setAttribute('r', '25');
+                circle.setAttribute('fill', fill);
+                circle.setAttribute('stroke', stroke);
+                circle.setAttribute('stroke-width', '3.5');
+                circle.setAttribute('filter', 'url(#node-shadow)');
+                circle.setAttribute('class', 'node-circle');
+                g.appendChild(circle);
+
+                // Valor do nó no centro
+                const valText = document.createElementNS(svgNS, 'text');
+                valText.setAttribute('x', pos.x);
+                valText.setAttribute('y', pos.y + 6);
+                valText.setAttribute('text-anchor', 'middle');
+                valText.setAttribute('fill', '#ffffff');
+                valText.setAttribute('font-family', 'JetBrains Mono, monospace');
+                valText.setAttribute('font-size', '17');
+                valText.setAttribute('font-weight', '700');
+                valText.textContent = node.valor;
+                g.appendChild(valText);
+
+                // Etiqueta de Altura (h) e Fator de Balanceamento (FB) abaixo do nó
+                const fb = node.fatorDeBalanceamento;
+                const fbStr = fb > 0 ? `+${fb}` : `${fb}`;
+                const badgeWidth = 82;
+                const badgeHeight = 20;
+
+                const badgeBg = document.createElementNS(svgNS, 'rect');
+                badgeBg.setAttribute('x', pos.x - badgeWidth / 2);
+                badgeBg.setAttribute('y', pos.y + 30);
+                badgeBg.setAttribute('width', badgeWidth);
+                badgeBg.setAttribute('height', badgeHeight);
+                badgeBg.setAttribute('rx', '6');
+                badgeBg.setAttribute('fill', Math.abs(fb) > 1 ? '#fee2e2' : '#f1f5f9');
+                badgeBg.setAttribute('stroke', Math.abs(fb) > 1 ? '#ef4444' : '#cbd5e1');
+                badgeBg.setAttribute('stroke-width', '1.2');
+                g.appendChild(badgeBg);
+
+                const metaText = document.createElementNS(svgNS, 'text');
+                metaText.setAttribute('x', pos.x);
+                metaText.setAttribute('y', pos.y + 44);
+                metaText.setAttribute('text-anchor', 'middle');
+                metaText.setAttribute('fill', Math.abs(fb) > 1 ? '#991b1b' : '#1e293b');
+                metaText.setAttribute('font-family', 'JetBrains Mono, monospace');
+                metaText.setAttribute('font-size', '11.5');
+                metaText.setAttribute('font-weight', '700');
+                metaText.textContent = `h:${node.height} FB:${fbStr}`;
+                g.appendChild(metaText);
+
+                nodesLayer.appendChild(g);
+            });
+        }
+
+        // Atualiza estilo do badge conforme tipo do passo
+        function getBadgeConfig(type) {
+            switch (type) {
+                case 'compare':
+                    return { label: 'Comparação', classes: 'bg-amber-50 text-amber-800 border-amber-200' };
+                case 'insert':
+                    return { label: 'Inserção', classes: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+                case 'balance_check':
+                    return { label: 'Altura & FB', classes: 'bg-slate-100 text-slate-700 border-slate-200' };
+                case 'unbalanced':
+                    return { label: 'Desbalanceado', classes: 'bg-rose-50 text-rose-800 border-rose-200' };
+                case 'rotate':
+                    return { label: 'Rotação', classes: 'bg-stone-100 text-stone-800 border-stone-300' };
+                case 'success':
+                case 'done':
+                    return { label: 'Concluído', classes: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+                default:
+                    return { label: 'Início', classes: 'bg-stone-100 text-stone-600 border-stone-200' };
+            }
+        }
+
+        // Renderiza o histórico lateral clicável
+        function renderHistoryList() {
+            if (allSteps.length === 0) {
+                stepsHistory.innerHTML = '<div class="text-sm text-stone-400 italic text-center py-6">Nenhum passo registrado ainda.</div>';
+                return;
+            }
+
+            stepsHistory.innerHTML = allSteps.map((step, idx) => {
+                const isActive = idx === currentStepIndex;
+                const isPast = idx < currentStepIndex;
+                let borderClass = 'border-stone-200 bg-white hover:bg-stone-50';
+                if (isActive) borderClass = 'border-slate-500 bg-stone-50 ring-1 ring-slate-400';
+                else if (isPast) borderClass = 'border-stone-200/80 bg-stone-50/50 opacity-80';
+
+                return `
+                    <button 
+                        type="button"
+                        data-step-idx="${idx}"
+                        class="step-item w-full text-left p-2 rounded-lg border ${borderClass} transition-colors cursor-pointer flex items-start gap-2"
+                    >
+                        <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${isActive ? 'bg-slate-700 text-white' : 'bg-stone-100 text-stone-600'}">
+                            #${idx + 1}
+                        </span>
+                        <span class="text-xs md:text-sm ${isActive ? 'font-semibold text-stone-900' : 'text-stone-600'} leading-snug">
+                            ${step.message}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            // Eventos de clique para navegar direto para qualquer passo
+            stepsHistory.querySelectorAll('.step-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    stopAutoPlay();
+                    const targetIdx = parseInt(btn.getAttribute('data-step-idx'), 10);
+                    renderSnapshot(targetIdx);
+                });
+            });
+
+            // Rola automaticamente até o item ativo
+            const activeItem = stepsHistory.querySelector(`[data-step-idx="${currentStepIndex}"]`);
+            if (activeItem) {
+                activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // Renderiza um passo específico
+        function renderSnapshot(index) {
+            if (index < 0 || index >= allSteps.length) return;
+            currentStepIndex = index;
+            const snap = allSteps[index];
+
+            drawTree(snap.tree, snap.highlights);
+
+            stepCounter.textContent = `Passo ${index + 1} / ${allSteps.length}`;
+            const badge = getBadgeConfig(snap.type);
+            stepBadge.textContent = badge.label;
+            stepBadge.className = `text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md ${badge.classes}`;
+            currentExplanation.textContent = snap.message;
+
+            btnPrev.disabled = index <= 0;
+            btnNext.disabled = index >= allSteps.length - 1;
+            btnAutoplay.disabled = allSteps.length <= 1;
+
+            renderHistoryList();
+        }
+
+        // Controle da reprodução automática
+        function stopAutoPlay() {
+            if (autoPlayTimer) {
+                clearInterval(autoPlayTimer);
+                autoPlayTimer = null;
+            }
+            autoplayIcon.textContent = '▶';
+            autoplayLabel.textContent = 'Automático';
+            statusPing.classList.add('hidden');
+            statusDot.classList.remove('bg-emerald-400');
+            statusDot.classList.add('bg-blue-400');
+        }
+
+        function startAutoPlay() {
+            stopAutoPlay();
+            if (allSteps.length === 0) return;
+
+            if (currentStepIndex >= allSteps.length - 1) {
+                renderSnapshot(0);
+            }
+
+            autoplayIcon.textContent = '⏸';
+            autoplayLabel.textContent = 'Pausar';
+            statusPing.classList.remove('hidden');
+            statusDot.classList.remove('bg-blue-400');
+            statusDot.classList.add('bg-emerald-400');
+
+            autoPlayTimer = setInterval(() => {
+                if (currentStepIndex < allSteps.length - 1) {
+                    renderSnapshot(currentStepIndex + 1);
+                } else {
+                    stopAutoPlay();
+                }
+            }, stepDelay);
+        }
+
+        // Limpa a árvore e reseta estados
+        function clearTree(silent = false) {
+            stopAutoPlay();
+            avl.root = null;
+            avl.snapshots = [];
+            allSteps = [];
+            currentStepIndex = -1;
+
+            drawTree(null);
+            stepCounter.textContent = '0 / 0';
+            stepBadge.textContent = 'Aguardando';
+            stepBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200';
+            currentExplanation.textContent = 'Insira um valor ou clique em um exemplo para iniciar.';
+
+            btnPrev.disabled = true;
+            btnNext.disabled = true;
+            btnAutoplay.disabled = true;
+            renderHistoryList();
+
+            if (!silent) {
+                showToast('Árvore limpa com sucesso!', '🧹');
+            }
+        }
+
+        // Processa a inserção de um número
+        function handleInsert(rawValue, autoStart = true) {
+            const val = parseInt(rawValue, 10);
+            if (isNaN(val)) {
+                showToast('Digite um número inteiro válido para inserir.', '⚠️');
+                inputEl.focus();
+                return;
+            }
+            if (val < -999 || val > 999) {
+                showToast('Escolha um valor entre -999 e 999 para melhor visualização.', '⚠️');
+                return;
+            }
+            if (avl.contains(val)) {
+                showToast(`O valor ${val} já existe na árvore AVL!`, '⚠️');
+                inputEl.select();
+                return;
+            }
+
+            stopAutoPlay();
+            const startIdx = allSteps.length;
+            const newSnapshots = avl.insert(val);
+            allSteps = allSteps.concat(newSnapshots);
+
+            inputEl.value = '';
+            renderSnapshot(startIdx);
+
+            if (autoStart) {
+                startAutoPlay();
+            }
+        }
+
+        // Eventos dos botões principais
+        btnInsert.addEventListener('click', () => handleInsert(inputEl.value, true));
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleInsert(inputEl.value, true);
+        });
+        btnClear.addEventListener('click', () => clearTree(false));
+
+        // Atalho 0: Demonstração Completa (Insere uma sequência rica passo a passo automaticamente)
+        btnDemoSequence.addEventListener('click', () => {
+            clearTree(true);
+            const sequence = [50, 25, 75, 10, 30, 5, 20];
+            let combinedSnapshots = [];
+
+            sequence.forEach((num) => {
+                const snaps = avl.insert(num);
+                combinedSnapshots = combinedSnapshots.concat(snaps);
+            });
+
+            allSteps = combinedSnapshots;
+            showToast(`Demonstração iniciada com a sequência: [${sequence.join(', ')}]`, '🎬');
+            renderSnapshot(0);
+            startAutoPlay();
+        });
+
+        // Atalho 1: Forçar Rotação Simples (Insere 30 e 20 instantaneamente, e inicia passo a passo no 10)
+        btnDemoSimple.addEventListener('click', () => {
+            clearTree(true);
+            avl.insert(30);
+            avl.insert(20);
+            showToast('Base [30, 20] preparada. Demonstrando inserção do 10 (Rotação Simples à Direita)!', '⚡');
+            handleInsert(10, true);
+        });
+
+        // Atalho 2: Forçar Rotação Dupla (Insere 30 e 10 instantaneamente, e inicia passo a passo no 20)
+        btnDemoDouble.addEventListener('click', () => {
+            clearTree(true);
+            avl.insert(30);
+            avl.insert(10);
+            showToast('Base [30, 10] preparada. Demonstrando inserção do 20 (Rotação Dupla à Direita)!', '🔄');
+            handleInsert(20, true);
+        });
+
+        // Controles do Passo a Passo
+        btnPrev.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex > 0) {
+                renderSnapshot(currentStepIndex - 1);
+            }
+        });
+
+        btnNext.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex < allSteps.length - 1) {
+                renderSnapshot(currentStepIndex + 1);
+            }
+        });
+
+        btnAutoplay.addEventListener('click', () => {
+            if (autoPlayTimer) {
+                stopAutoPlay();
+            } else {
+                startAutoPlay();
+            }
+        });
+
+        // Atalhos de teclado (Setas Esquerda/Direita) para facilitar apresentação com passador de slides
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement === inputEl) return;
+            if (e.key === 'ArrowRight' && !btnNext.disabled) {
+                stopAutoPlay();
+                renderSnapshot(currentStepIndex + 1);
+            } else if (e.key === 'ArrowLeft' && !btnPrev.disabled) {
+                stopAutoPlay();
+                renderSnapshot(currentStepIndex - 1);
+            }
+        });
+
+        // Controle de Velocidade
+        speedSlider.addEventListener('input', (e) => {
+            stepDelay = parseInt(e.target.value, 10);
+            const seconds = (stepDelay / 1000).toFixed(1);
+            let paceTag = 'Didático';
+            if (stepDelay <= 1200) paceTag = 'Rápido';
+            else if (stepDelay >= 3000) paceTag = 'Bem Lento';
+            speedLabel.textContent = `${paceTag} (${seconds}s)`;
+
+            if (autoPlayTimer) {
+                startAutoPlay(); // Reinicia timer com nova velocidade
+            }
+        });
+    </script>
+</body>
+</html>
