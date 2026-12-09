@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Árvore AVL - Versão Enxuta</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f8fafc; color: #1e293b; }
+        .controles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+        input { padding: 8px; width: 100px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        button { padding: 8px 14px; border: none; border-radius: 6px; background: #334155; color: #fff; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1e293b; }
+        button.sec { background: #e2e8f0; color: #1e293b; }
+        button.sec:hover { background: #cbd5e1; }
+        #painel { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; }
+        .caixa { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; min-height: 400px; }
+        svg { width: 100%; height: 380px; }
+        #log { font-family: monospace; font-size: 13px; line-height: 1.6; max-height: 360px; overflow-y: auto; }
+        .destaque { color: #dc2626; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>Árvore AVL — Demonstração Didática</h2>
+
+    <div class="controles">
+        <input type="number" id="valor" placeholder="Número" onkeydown="if(event.key==='Enter') inserirManual()">
+        <button onclick="inserirManual()">Inserir</button>
+        <button class="sec" onclick="testarExemplo([30, 20, 10])">Rotação Simples (30, 20, 10)</button>
+        <button class="sec" onclick="testarExemplo([30, 10, 20])">Rotação Dupla (30, 10, 20)</button>
+        <button class="sec" onclick="limpar()">Limpar</button>
+    </div>
+
+    <div id="painel">
+        <div class="caixa">
+            <svg id="arvore-svg"></svg>
+        </div>
+        <div class="caixa">
+            <strong>Registro de Operações:</strong>
+            <hr>
+            <div id="log">Insira um número para começar.</div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================================
+        // 1. ESTRUTURA DE DADOS: NÓ E ÁRVORE AVL
+        // ==========================================================
+        class No {
+            constructor(valor) {
+                this.valor = valor;
+                this.esq = null;
+                this.dir = null;
+                this.altura = 1;
+            }
+        }
+
+        class ArvoreAVL {
+            constructor() {
+                this.raiz = null;
+            }
+
+            altura(no) {
+                return no ? no.altura : 0;
+            }
+
+            fatorBalanceamento(no) {
+                return no ? this.altura(no.esq) - this.altura(no.dir) : 0;
+            }
+
+            atualizarAltura(no) {
+                no.altura = 1 + Math.max(this.altura(no.esq), this.altura(no.dir));
+            }
+
+            // Rotação Simples à Direita
+            rotacaoDireita(y) {
+                const x = y.esq;
+                const T2 = x.dir;
+
+                x.dir = y;
+                y.esq = T2;
+
+                this.atualizarAltura(y);
+                this.atualizarAltura(x);
+                return x;
+            }
+
+            // Rotação Simples à Esquerda
+            rotacaoEsquerda(x) {
+                const y = x.dir;
+                const T2 = y.esq;
+
+                y.esq = x;
+                x.dir = T2;
+
+                this.atualizarAltura(x);
+                this.atualizarAltura(y);
+                return y;
+            }
+
+            inserir(valor) {
+                this.raiz = this._inserirNo(this.raiz, valor);
+            }
+
+            _inserirNo(no, valor) {
+                // 1. Inserção normal de Árvore Binária de Busca
+                if (!no) {
+                    registrarLog(`Inserido nó ${valor}.`);
+                    return new No(valor);
+                }
+
+                if (valor < no.valor) {
+                    no.esq = this._inserirNo(no.esq, valor);
+                } else if (valor > no.valor) {
+                    no.dir = this._inserirNo(no.dir, valor);
+                } else {
+                    registrarLog(`Valor ${valor} já existe!`);
+                    return no;
+                }
+
+                // 2. Atualiza altura e verifica o Fator de Balanceamento (FB)
+                this.atualizarAltura(no);
+                const fb = this.fatorBalanceamento(no);
+
+                // 3. Os 4 casos de desbalanceamento
+                // Caso Esquerda-Esquerda
+                if (fb > 1 && valor < no.esq.valor) {
+                    registrarLog(`Desbalanceou em ${no.valor} (FB=${fb}) → Rotação Simples à Direita`, true);
+                    return this.rotacaoDireita(no);
+                }
+                // Caso Direita-Direita
+                if (fb < -1 && valor > no.dir.valor) {
+                    registrarLog(`Desbalanceou em ${no.valor} (FB=${fb}) → Rotação Simples à Esquerda`, true);
+                    return this.rotacaoEsquerda(no);
+                }
+                // Caso Esquerda-Direita
+                if (fb > 1 && valor > no.esq.valor) {
+                    registrarLog(`Desbalanceou em ${no.valor} (FB=${fb}) → Rotação Dupla à Direita`, true);
+                    no.esq = this.rotacaoEsquerda(no.esq);
+                    return this.rotacaoDireita(no);
+                }
+                // Caso Direita-Esquerda
+                if (fb < -1 && valor < no.dir.valor) {
+                    registrarLog(`Desbalanceou em ${no.valor} (FB=${fb}) → Rotação Dupla à Esquerda`, true);
+                    no.dir = this.rotacaoDireita(no.dir);
+                    return this.rotacaoEsquerda(no);
+                }
+
+                return no;
+            }
+        }
+
+        // ==========================================================
+        // 2. DESENHO DA ÁRVORE (SVG) E CONTROLES DA TELA
+        // ==========================================================
+        const avl = new ArvoreAVL();
+        const svg = document.getElementById('arvore-svg');
+        const logDiv = document.getElementById('log');
+        let timerExemplo = null;
+
+        function registrarLog(texto, destaque = false) {
+            if (logDiv.innerText === 'Insira um número para começar.') logDiv.innerHTML = '';
+            logDiv.innerHTML += `<div class="${destaque ? 'destaque' : ''}">• ${texto}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function desenharArvore() {
+            svg.innerHTML = '';
+            if (!avl.raiz) return;
+
+            let indiceX = 0;
+            const posicoes = new Map();
+
+            function mapear(no, nivel) {
+                if (!no) return;
+                mapear(no.esq, nivel + 1);
+                posicoes.set(no, { x: 60 + indiceX * 65, y: 50 + nivel * 80 });
+                indiceX++;
+                mapear(no.dir, nivel + 1);
+            }
+            mapear(avl.raiz, 0);
+
+            posicoes.forEach((pos, no) => {
+                [no.esq, no.dir].forEach(filho => {
+                    if (filho) {
+                        const pFilho = posicoes.get(filho);
+                        svg.innerHTML += `<line x1="${pos.x}" y1="${pos.y}" x2="${pFilho.x}" y2="${pFilho.y}" stroke="#94a3b8" stroke-width="2"/>`;
+                    }
+                });
+            });
+
+            posicoes.forEach((pos, no) => {
+                const fb = avl.fatorBalanceamento(no);
+                svg.innerHTML += `
+                    <circle cx="${pos.x}" cy="${pos.y}" r="22" fill="#334155"/>
+                    <text x="${pos.x}" y="${pos.y + 5}" text-anchor="middle" fill="#fff" font-weight="bold">${no.valor}</text>
+                    <text x="${pos.x}" y="${pos.y + 36}" text-anchor="middle" fill="#475569" font-size="11">h:${no.altura} | FB:${fb}</text>
+                `;
+            });
+        }
+
+        function inserirManual() {
+            const input = document.getElementById('valor');
+            const num = parseInt(input.value);
+            if (isNaN(num)) return;
+
+            avl.inserir(num);
+            desenharArvore();
+            input.value = '';
+            input.focus();
+        }
+
+        function limpar() {
+            clearInterval(timerExemplo);
+            avl.raiz = null;
+            svg.innerHTML = '';
+            logDiv.innerHTML = 'Insira um número para começar.';
+        }
+
+        function testarExemplo(lista) {
+            limpar();
+            let i = 0;
+            timerExemplo = setInterval(() => {
+                avl.inserir(lista[i]);
+                desenharArvore();
+                i++;
+                if (i >= lista.length) clearInterval(timerExemplo);
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
